@@ -1,0 +1,61 @@
+name: CI/CD Express.js Discord Reporter
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  tahap-ci-testing:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil Kode Terbaru (Checkout)
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Menjalankan Automated Unit Test
+        run: npm test
+
+      # 🟢 JIKA UNIT TEST SUKSES (SUCCESS)
+      - name: Laporan Sukses via Discord
+        if: success()
+        uses: ilshidur/action-discord@master
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        with:
+          args: |
+            🟢 **[CI TEST SUCCESS]** 🟢
+            --------------------------------------------------
+            **Status:** Semua Automated Unit Test di Express.js Lolos!
+            
+            📝 **Commit:** `${{ github.event.head_commit.message }}`
+            👤 **Developer:** `@${{ github.actor }}`
+            📦 **Repo:** `${{ github.repository }}`
+            --------------------------------------------------
+            *Aplikasi aman dan siap masuk tahap Production! 🚀*
+
+      # 🔴 JIKA UNIT TEST GAGAL / CODES BREAK (FAILED)
+      - name: Laporan Gagal via Discord
+        if: failure()
+        uses: ilshidur/action-discord@master
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        with:
+          args: |
+            🚨 **[CI TEST FAILED / CRASH]** 🚨
+            --------------------------------------------------
+            **PERINGATAN DARURAT:** Ada fitur/fungsi yang rusak di Express.js!
+            
+            📝 **Commit:** `${{ github.event.head_commit.message }}`
+            👤 **Developer:** `@${{ github.actor }}`
+            ⚠️ **Indikasi:** Jest Unit Test melaporkan ada logic yang salah.
+            --------------------------------------------------
+            **Tindakan:** Mohon segera periksa fungsi kodingan Anda kembali! 🛠️
